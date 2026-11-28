@@ -561,7 +561,6 @@ h1,h2,h3,h4{letter-spacing:-.01em}
 @media(max-width:700px){.vframe.tall{height:78vh;min-height:480px}.vtool{align-items:flex-start}}
 
 /* ===== Chat hỏi admin ===== */
-.chat-fab,.chat-panel{display:none!important}
 .fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .chat-fab{position:fixed;right:22px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:12px 18px 12px 14px;background:linear-gradient(180deg,#EE3B50,#D61F36);color:#fff;font-weight:700;box-shadow:0 14px 28px -10px rgba(214,31,54,.75);transition:transform .12s}
 .chat-fab:hover{transform:translateY(-2px)}
@@ -7185,7 +7184,7 @@ function gmMemo() {
 }
 /* ===== Phương pháp học hiện đại: Recall, Leitner, Chính tả, Feynman, Cornell ===== */
 function viewMethods() {
-  const TABS = [['rec', '🧠 Nhớ lại chủ động'], ['lei', '📦 Hộp Leitner'], ['dic', '✍️ Nghe chép'], ['fey', '👩‍🏫 Feynman'], ['cor', '📝 Ghi chú Cornell']];
+  const TABS = [['rec', 'Nhớ lại chủ động'], ['lei', 'Hộp Leitner'], ['dic', 'Nghe chép'], ['fey', 'Feynman'], ['cor', 'Ghi chú Cornell']];
   S.mtTab = S.mtTab || 'rec';
   const allW = () => { const seen = new Set(); return (S.allLessons || []).flatMap(l => (l.words || []).map(w => ({ ...w, _l: l.title }))).filter(w => { if (!w || !w.en || !w.vi) return false; const k = String(w.en).toLowerCase(); if (seen.has(k) || w.en.length > 28 || String(w.vi).length > 70) return false; seen.add(k); return true; }); };
   const shuf = a => a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -7213,7 +7212,7 @@ function viewMethods() {
     <p style="margin:12px 0 6px"><b>Bước 1.</b> Nhìn bài học 1 phút, rồi bước 2 sẽ ẩn hết.</p><button class="btn" id="mt-go" type="button">Bắt đầu nhớ lại</button><div id="mt-r" style="margin-top:14px"></div>`;
     $('#mt-ls').onchange = e => { S.mtLes = e.target.value; viewMethods(); };
     $('#mt-go').onclick = () => { const ws = cur.words.filter(w => w.en && w.vi); let left = 60; const r = $('#mt-r');
-      r.innerHTML = `<div class="muted">⏱ <b id="mt-t">60</b> giây để xem</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${ws.map(w => `<span class="chip" style="background:#eef2ff;border-radius:99px;padding:5px 12px">${esc(w.en)} · ${esc(w.vi)}</span>`).join('')}</div><button class="btn soft sm" id="mt-skip" type="button">Xong, ẩn đi</button>`;
+      r.innerHTML = `<div class="muted"><b id="mt-t">60</b> giây để xem</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${ws.map(w => `<span class="chip" style="background:#eef2ff;border-radius:99px;padding:5px 12px">${esc(w.en)} · ${esc(w.vi)}</span>`).join('')}</div><button class="btn soft sm" id="mt-skip" type="button">Xong, ẩn đi</button>`;
       const go2 = () => { clearInterval(tm); r.innerHTML = `<p><b>Bước 2.</b> Gõ các từ tiếng Anh em nhớ, mỗi từ một dòng hoặc cách nhau dấu phẩy.</p><textarea id="mt-in" rows="6" class="note" style="width:100%" placeholder="apple, school, ..."></textarea><button class="btn" id="mt-chk" type="button" style="margin-top:8px">Kiểm tra</button><div id="mt-res"></div>`;
         $('#mt-chk').onclick = () => { const got = new Set($('#mt-in').value.split(/[\n,;]+/).map(norm).filter(Boolean)), hit = ws.filter(w => got.has(norm(w.en))), miss = ws.filter(w => !got.has(norm(w.en))), pct = Math.round(hit.length / ws.length * 100);
           $('#mt-res').innerHTML = `<h3 style="margin:14px 0 4px">Nhớ được ${hit.length}/${ws.length} từ (${pct}%)</h3>${miss.length ? `<p class="muted">Còn thiếu, đọc lại rồi thử lần nữa:</p><div style="display:flex;flex-wrap:wrap;gap:8px">${miss.map(w => `<span style="background:#fee2e2;border-radius:99px;padding:5px 12px">${esc(w.en)} · ${esc(w.vi)}</span>`).join('')}</div>` : '<p>Tuyệt vời, nhớ hết!</p>'}<button class="btn" id="mt-xp" type="button" style="margin-top:10px">Nhận XP</button>`;
@@ -7225,20 +7224,20 @@ function viewMethods() {
     const due = W.filter(w => { const s = st[key(w)]; return s && s.due <= today; }), fresh = W.filter(w => !st[key(w)]);
     const cnt = [1, 2, 3].map(b => Object.values(st).filter(s => s.b === b).length);
     const queue = shuf(due).concat(shuf(fresh).slice(0, Math.max(0, 10 - due.length))).slice(0, 10);
-    const draw = i => { if (i >= queue.length) { box.innerHTML = `<div class="bk-end" style="text-align:center"><div style="font-size:3rem">📦</div><h3>Xong lượt hôm nay</h3><p class="muted">Hộp 1: ${cnt[0]} · Hộp 2: ${cnt[1]} · Hộp 3: ${cnt[2]}. Mai quay lại để ôn các thẻ đến hạn.</p><button class="btn" id="mt-xp" type="button">Nhận XP</button></div>`; $('#mt-xp').onclick = () => xp('mt_lei_' + dayKey(), 5); return; }
+    const draw = i => { if (i >= queue.length) { box.innerHTML = `<div class="bk-end" style="text-align:center"><h3>Xong lượt hôm nay</h3><p class="muted">Hộp 1: ${cnt[0]} · Hộp 2: ${cnt[1]} · Hộp 3: ${cnt[2]}. Mai quay lại để ôn các thẻ đến hạn.</p><button class="btn" id="mt-xp" type="button">Nhận XP</button></div>`; $('#mt-xp').onclick = () => xp('mt_lei_' + dayKey(), 5); return; }
       const w = queue[i], b = boxOf(w).b || 1; let shown = false;
-      box.innerHTML = `<div class="muted">Thẻ ${i + 1}/${queue.length} · Hộp ${b} · Hộp1 ${cnt[0]} · Hộp2 ${cnt[1]} · Hộp3 ${cnt[2]}</div><div class="card" style="text-align:center;padding:30px;margin:10px 0"><div style="font-size:2rem;font-weight:800">${esc(w.en)}</div><div id="mt-a" style="margin-top:10px;font-size:1.2rem;min-height:30px"></div></div><div id="mt-bt"><button class="btn" id="mt-show" type="button">Lật thẻ</button> <button class="btn soft" id="mt-spk" type="button">🔊 Nghe</button></div>`;
+      box.innerHTML = `<div class="muted">Thẻ ${i + 1}/${queue.length} · Hộp ${b} · Hộp1 ${cnt[0]} · Hộp2 ${cnt[1]} · Hộp3 ${cnt[2]}</div><div class="card" style="text-align:center;padding:30px;margin:10px 0"><div style="font-size:2rem;font-weight:800">${esc(w.en)}</div><div id="mt-a" style="margin-top:10px;font-size:1.2rem;min-height:30px"></div></div><div id="mt-bt"><button class="btn" id="mt-show" type="button">Lật thẻ</button> <button class="btn soft" id="mt-spk" type="button">Nghe</button></div>`;
       $('#mt-spk').onclick = () => speak(w.en);
-      $('#mt-show').onclick = () => { $('#mt-a').textContent = w.vi; $('#mt-bt').innerHTML = '<button class="btn soft" id="mt-no" type="button">❌ Chưa nhớ</button> <button class="btn" id="mt-yes" type="button">✅ Nhớ rồi</button>';
+      $('#mt-show').onclick = () => { $('#mt-a').textContent = w.vi; $('#mt-bt').innerHTML = '<button class="btn soft" id="mt-no" type="button">Chưa nhớ</button> <button class="btn" id="mt-yes" type="button">Nhớ rồi</button>';
         const done = ok => { const nb = ok ? Math.min(3, (boxOf(w).b || 0) + 1) : 1; st[key(w)] = { b: nb, due: srsDay(IV[nb]) }; store.set('mt_leitner', JSON.stringify(st)); cnt.splice(0, 3, ...[1, 2, 3].map(x => Object.values(st).filter(s => s.b === x).length)); draw(i + 1); };
         $('#mt-no').onclick = () => done(false); $('#mt-yes').onclick = () => done(true); }; };
     box.innerHTML = `<p>Hôm nay có <b>${due.length}</b> thẻ đến hạn và <b>${Math.min(fresh.length, 10)}</b> thẻ mới.</p><button class="btn" id="mt-st" type="button">Bắt đầu</button>`; $('#mt-st').onclick = () => draw(0);
   } else if (S.mtTab === 'dic') {
     const qs = shuf(W).slice(0, 8); let i = 0, ok = 0;
     const draw = () => { if (i >= qs.length) { box.innerHTML = `<h3>Đúng ${ok}/${qs.length} từ</h3><button class="btn" id="mt-xp" type="button">Nhận XP</button> <button class="btn soft" id="mt-re" type="button">Chơi lại</button>`; $('#mt-xp').onclick = () => xp('mt_dic_' + dayKey(), ok >= 6 ? 6 : 3); $('#mt-re').onclick = () => viewMethods(); return; }
-      const w = qs[i]; box.innerHTML = `<div class="muted">Từ ${i + 1}/${qs.length}</div><div style="margin:12px 0"><button class="btn" id="mt-p" type="button">🔊 Nghe từ</button> <button class="btn soft sm" id="mt-hint" type="button">Gợi ý nghĩa</button> <span id="mt-h" class="muted"></span></div><input id="mt-i" class="note" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gõ từ em nghe được" style="max-width:360px"> <button class="btn" id="mt-ok" type="button">Kiểm tra</button><div id="mt-f" style="margin-top:10px"></div>`;
+      const w = qs[i]; box.innerHTML = `<div class="muted">Từ ${i + 1}/${qs.length}</div><div style="margin:12px 0"><button class="btn" id="mt-p" type="button">Nghe từ</button> <button class="btn soft sm" id="mt-hint" type="button">Gợi ý nghĩa</button> <span id="mt-h" class="muted"></span></div><input id="mt-i" class="note" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gõ từ em nghe được" style="max-width:360px"> <button class="btn" id="mt-ok" type="button">Kiểm tra</button><div id="mt-f" style="margin-top:10px"></div>`;
       $('#mt-p').onclick = () => speak(w.en, .8); $('#mt-hint').onclick = () => $('#mt-h').textContent = w.vi; setTimeout(() => speak(w.en, .8), 300);
-      const chk = () => { const good = norm($('#mt-i').value) === norm(w.en); if (good) ok++; $('#mt-f').innerHTML = good ? '✅ Chính xác!' : `❌ Đáp án: <b>${esc(w.en)}</b>`; $('#mt-ok').outerHTML = '<button class="btn" id="mt-nx" type="button">Từ tiếp</button>'; $('#mt-nx').onclick = () => { i++; draw(); }; $('#mt-nx').focus(); };
+      const chk = () => { const good = norm($('#mt-i').value) === norm(w.en); if (good) ok++; $('#mt-f').innerHTML = good ? 'Chính xác!' : `Đáp án: <b>${esc(w.en)}</b>`; $('#mt-ok').outerHTML = '<button class="btn" id="mt-nx" type="button">Từ tiếp</button>'; $('#mt-nx').onclick = () => { i++; draw(); }; $('#mt-nx').focus(); };
       $('#mt-ok').onclick = chk; $('#mt-i').onkeydown = e => { if (e.key === 'Enter') { if ($('#mt-nx')) $('#mt-nx').click(); else chk(); } }; $('#mt-i').focus(); };
     draw();
   } else if (S.mtTab === 'fey') {
@@ -10897,7 +10896,7 @@ function viewHome() {
   S._dseen = false; resetCount();
   main.innerHTML = `<nav class="crumbs"><a href="#" data-go="home">Trang chủ</a><span>›</span><b>Danh mục khoá học</b></nav>
     <div class="hm${showDash('results') || showDash('reminders') ? '' : ' solo'}" id="hm"><div class="hm-l"><h1 class="hm-t">Khoá học của em</h1><p class="muted hm-s">Tất cả khoá học đã mở sẵn cho em, không cần mật khẩu. <a href="#" data-go="courses" style="color:#0B5CA8;font-weight:700">Xem tất cả khoá học</a></p><div id="cc"></div>
-      <a href="#" class="th-pill" data-go="methods">🧠 Phương pháp học: nhớ lại chủ động · Leitner · nghe chép · Feynman · Cornell ›</a>
+      <a href="#" class="th-pill" data-go="methods">Phương pháp học: nhớ lại chủ động · Leitner · nghe chép · Feynman · Cornell ›</a>
       <a href="#" class="th-pill" data-go="think">💡 Luyện tư duy: từ vựng · viết câu · đọc · ý tưởng ›</a>
       <a href="#" class="th-pill" data-go="arcade">🎮 Game Arcade: Kho báu · Đua xe · Săn từ · Lật thẻ ›</a>
       <a href="#" class="th-pill" data-go="shadow">🎙 Shadowing Studio: nói theo, máy chấm từng từ ›</a>

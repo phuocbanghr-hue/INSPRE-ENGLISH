@@ -11058,6 +11058,11 @@ function viewCourse() {
     if (await postClick(e)) return;
     const ct = e.target.closest('[data-ct]'); if (ct) { S.ctab = ct.dataset.ct; closeThread(); viewCourse(); return; }
     const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go); return; }
+    const yv = e.target.closest('[data-yt]'); if (yv) { const ov = document.createElement('div'); ov.className = 'dl-ov dl-vw';
+      ov.innerHTML = `<div class="dl-vb"><b>${esc(yv.dataset.yn)}</b><span><a class="btn soft sm" target="_blank" rel="noopener" href="${esc(yv.dataset.yl)}">Mở trên YouTube</a><button class="btn sm" data-x>Đóng</button></span></div><div class="dl-if"><iframe src="${esc(yv.dataset.yt)}" allowfullscreen allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" title="${esc(yv.dataset.yn)}"></iframe></div>`;
+      document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+      const cl = () => { ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', kd); }, kd = ev => { if (ev.key === 'Escape') cl(); };
+      document.addEventListener('keydown', kd); ov.onclick = ev => { if (ev.target.closest('[data-x]')) cl(); }; return; }
     const rv = e.target.closest('[data-rv]'); if (rv) { const nm = (rv.closest('.rs-i').querySelector('b') || {}).textContent || 'Tài liệu', ov = document.createElement('div'); ov.className = 'dl-ov dl-vw';
       ov.innerHTML = `<div class="dl-vb"><b>${esc(nm)}</b><span><a class="btn soft sm" target="_blank" rel="noopener" href="${esc(rv.dataset.rv)}">Mở tab mới</a><button class="btn sm" data-x>Đóng</button></span></div><div class="dl-if"><iframe src="${esc(embedUrl(rv.dataset.rv))}" allowfullscreen allow="fullscreen" referrerpolicy="no-referrer" title="${esc(nm)}"></iframe></div>`;
       document.body.appendChild(ov); document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden';
@@ -13457,26 +13462,26 @@ function courseRes(c) {
 /* ---------- Kênh YouTube gợi ý theo khoá (học thêm ngoài giờ) ---------- */
 const YT = {
   bbc: ['BBC Learning English', 'https://www.youtube.com/c/bbclearningenglish/playlists', 'Giọng Anh-Anh chuẩn, từ A1 đến C1: nghe, từ vựng, phát âm hằng tuần.'],
-  bbc6: ['6 Minute English (BBC)', 'https://www.youtube.com/playlist?list=PLcetZ6gSk96-FECmH9l7Vlx5VDigvgZpt', 'Hội thoại ngắn khoảng 6 phút về đời sống, khoa học, thời sự.'],
+  bbc6: ['6 Minute English (BBC)', 'https://www.youtube.com/playlist?list=PLcetZ6gSk96-FECmH9l7Vlx5VDigvgZpt', 'Hội thoại ngắn khoảng 6 phút về đời sống, khoa học, thời sự.', 'https://www.youtube-nocookie.com/embed/videoseries?list=PLcetZ6gSk96-FECmH9l7Vlx5VDigvgZpt'],
   tv: ['Learn English With TV Series', 'https://www.youtube.com/@LearnEnglishWithTVSeries/videos', 'Học từ vựng, thành ngữ, nối âm qua phim và hoạt hình.'],
-  van: ['Speak English With Vanessa', 'https://www.youtube.com/@SpeakEnglishWithVanessa/videos', 'Giao tiếp tự nhiên, cụm từ hằng ngày, luyện nói nghe và lặp lại.'],
+  van: ['Speak English With Vanessa', 'https://www.youtube.com/@SpeakEnglishWithVanessa/videos', 'Giao tiếp tự nhiên, cụm từ hằng ngày, luyện nói nghe và lặp lại.', 'https://www.youtube-nocookie.com/embed/bmkHG9c8ohk'],
   mmm: ['mmmEnglish (Emma)', 'https://www.youtube.com/c/mmmenglish_emma?app=desktop', 'Luyện nói tự nhiên, bắt chước ngữ điệu, giọng Úc rõ ràng.'],
   sce: ['Speak Confident English', 'https://www.youtube.com/c/Speakconfidentenglish/videos', 'Nói tự tin hơn, xử lý tình huống giao tiếp, sắp xếp ý mạch lạc.'],
   bob: ['Learn English with Bob the Canadian', 'https://www.youtube.com/c/LearnEnglishwithBobtheCanadian/videos', 'Bài giảng gần gũi, tốc độ vừa phải, rèn nghe hiểu và từ vựng đời sống.'],
   real: ['Real English', 'https://www.youtube.com/@realenglish1/videos', 'Phỏng vấn người thật ngoài đời, làm quen cách nói không kịch bản.'],
   rach: ["Rachel's English", 'https://www.youtube.com/c/rachelsenglish/videos', 'Khẩu hình, nối âm, nuốt âm theo giọng Anh-Mỹ.'],
-  lucy: ['English with Lucy', 'https://www.youtube.com/c/EnglishwithLucy/videos', 'Giọng Anh-Anh (RP), phát âm, từ vựng nâng cao.'],
+  lucy: ['English with Lucy', 'https://www.youtube.com/c/EnglishwithLucy/videos', 'Giọng Anh-Anh (RP), phát âm, từ vựng nâng cao.', 'https://www.youtube-nocookie.com/embed/videoseries?list=UUz4tgANd4yy8Oe0iXCdSWfA'],
   jen: ['English with Jennifer', 'https://www.youtube.com/c/Englishwithjennifer/videos', 'Phát âm, ngữ pháp cơ bản và luyện nói từng bước.'],
-  engvid: ['engVid', 'https://www.youtube.com/channel/UCKRBA9XfgzAtJodE4t8cUeg?app=desktop', 'Hơn 1.000 bài ngắn về ngữ pháp, phrasal verbs, idioms.'],
+  engvid: ['engVid', 'https://www.youtube.com/channel/UCKRBA9XfgzAtJodE4t8cUeg?app=desktop', 'Hơn 1.000 bài ngắn về ngữ pháp, phrasal verbs, idioms.', 'https://www.youtube-nocookie.com/embed/videoseries?list=UUKRBA9XfgzAtJodE4t8cUeg'],
   oxf: ['Oxford Online English', 'https://www.youtube.com/user/oxfordonlineenglish/videos', 'Cấu trúc câu, từ vựng theo chủ đề, tiếng Anh công sở, luyện thi.'],
   e101: ['EnglishClass101', 'https://www.youtube.com/user/ENGLISHCLASS101/playlists', 'Playlist chia theo trình độ, từ vựng cơ bản đến đọc hiểu.'],
-  pod: ['English With Podcasts', 'https://www.youtube.com/channel/UCVqD8lc4LrlNr4kpZIkbbqA/videos', 'Podcast hội thoại và đóng vai A1-B2 để luyện nghe.'],
+  pod: ['English With Podcasts', 'https://www.youtube.com/channel/UCVqD8lc4LrlNr4kpZIkbbqA/videos', 'Podcast hội thoại và đóng vai A1-B2 để luyện nghe.', 'https://www.youtube-nocookie.com/embed/videoseries?list=UUVqD8lc4LrlNr4kpZIkbbqA'],
   ia: ['IELTS Advantage', 'https://www.youtube.com/c/Ieltsadvantage/playlists', 'Chiến lược làm bài, từ vựng band cao, Writing và Speaking.'],
   e2: ['E2 IELTS', 'https://www.youtube.com/@E2IELTS/videos', 'Mẹo làm bài thực chiến, bài mẫu và phân tích cả 4 kỹ năng.'],
   idp: ['IELTS by IDP Vietnam', 'https://www.youtube.com/@IELTSbyIDPVietnam', 'Kinh nghiệm thi và hội thảo luyện thi IELTS bằng tiếng Việt.'],
   ted: ['TED-Ed', 'https://www.youtube.com/teded/videos', 'Hoạt hình ngắn về khoa học, tâm lý, lịch sử, mở rộng từ học thuật.'],
   kurz: ['Kurzgesagt – In a Nutshell', 'https://www.youtube.com/c/inanutshell/videos', 'Hoạt hình khoa học, vũ trụ với lời dẫn mạch lạc, nhiều từ học thuật.'],
-  voa: ["VOA Learning English", 'https://www.youtube.com/watch?v=WR9_nsLyaEY', 'Let’s Learn English: giọng Mỹ đọc chậm, rõ, cho người mới bắt đầu.'],
+  voa: ["VOA Learning English", 'https://www.youtube.com/watch?v=WR9_nsLyaEY', 'Let’s Learn English: giọng Mỹ đọc chậm, rõ, cho người mới bắt đầu.', 'https://www.youtube-nocookie.com/embed/WR9_nsLyaEY'],
   bck: ['British Council LearnEnglish Kids', 'https://www.youtube.com/@BritishCouncilLEKids/videos', 'Truyện ngắn, bài hát và hoạt hình làm quen tiếng Anh tự nhiên.'],
   alpha: ['Alphablocks', 'https://www.youtube.com/@officialalphablocks/videos', 'Đánh vần, ghép âm (phonics) cùng nhân vật hoạt hình.'],
   sss: ['Super Simple Songs', 'https://www.youtube.com/@SuperSimpleSongs', 'Bài hát thiếu nhi chậm, lặp lại nhiều, dễ nhớ từ vựng cơ bản.']
@@ -13489,12 +13494,12 @@ const YT_BY = {
   gs8: [['Nghe và nói tự nhiên', ['bbc6', 'bob', 'van', 'tv']], ['Phát âm và ngữ pháp', ['rach', 'engvid', 'mmm']]],
   gs9: [['Nghe và nói tự nhiên', ['bbc6', 'van', 'mmm', 'real']], ['Phát âm, ngữ pháp, mở rộng từ vựng', ['rach', 'lucy', 'engvid', 'ted']]]
 };
-const YT_CSS = `<style>.yt-h{margin:14px 0 6px;font-size:.95rem;color:#475569}.yt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.yt-i{display:block;border:1px solid #e3e8f0;border-radius:12px;padding:11px 13px;background:#fff;text-decoration:none;color:inherit;transition:.15s}.yt-i:hover{border-color:#C8102E;box-shadow:0 4px 14px rgba(200,16,46,.1)}.yt-i b{display:block;font-size:.95rem;color:#0f172a}.yt-i span{display:block;margin-top:3px;font-size:.84rem;color:#64748b;line-height:1.4}.yt-m{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:14px 0 4px;padding:9px 14px;border-radius:12px;background:#f6f8fb;font-size:.88rem}.yt-l{font-weight:700;color:#475569}.yt-m a{color:#0B5CA8;text-decoration:none;font-weight:600}.yt-m a:hover{text-decoration:underline}.yt-m button{border:0;background:none;color:#C8102E;font-weight:700;cursor:pointer;margin-left:auto}</style>`;
+const YT_CSS = `<style>.yt-h{margin:14px 0 6px;font-size:.95rem;color:#475569}.yt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.yt-i{display:block;border:1px solid #e3e8f0;border-radius:12px;padding:11px 13px;background:#fff;text-decoration:none;color:inherit;transition:.15s}.yt-i:hover{border-color:#C8102E;box-shadow:0 4px 14px rgba(200,16,46,.1)}.yt-v{width:100%;text-align:left;font:inherit;cursor:pointer}.yt-v span{font-weight:400;font-size:.84rem;color:#64748b}.yt-i b{display:flex!important;justify-content:space-between;align-items:center;gap:8px}.yt-i em{flex:none;font-style:normal;font-size:.76rem;font-weight:700;color:#fff;background:#C8102E;border-radius:99px;padding:2px 9px}.yt-i b{display:block;font-size:.95rem;color:#0f172a}.yt-i span{display:block;margin-top:3px;font-size:.84rem;color:#64748b;line-height:1.4}.yt-m{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:14px 0 4px;padding:9px 14px;border-radius:12px;background:#f6f8fb;font-size:.88rem}.yt-l{font-weight:700;color:#475569}.yt-m a{color:#0B5CA8;text-decoration:none;font-weight:600}.yt-m a:hover{text-decoration:underline}.yt-m button{border:0;background:none;color:#C8102E;font-weight:700;cursor:pointer;margin-left:auto}</style>`;
 function ytHTML(c, mini) {
   const G = YT_BY[c.id]; if (!G) return '';
-  const item = k => { const y = YT[k]; return `<a class="yt-i" href="${y[1]}" target="_blank" rel="noopener noreferrer"><b>${esc(y[0])}</b><span>${esc(y[2])}</span></a>`; };
+  const item = k => { const y = YT[k]; if (y[3]) return `<button type="button" class="yt-i yt-v" data-yt="${esc(y[3])}" data-yl="${esc(y[1])}" data-yn="${esc(y[0])}"><b>${esc(y[0])}<em>▶ Xem ngay</em></b><span>${esc(y[2])}</span></button>`; return `<a class="yt-i" href="${y[1]}" target="_blank" rel="noopener noreferrer"><b>${esc(y[0])}</b><span>${esc(y[2])}</span></a>`; };
   if (mini) { const ks = G.flatMap(g => g[1]).slice(0, 3); return `<div class="yt-m"><span class="yt-l">Học thêm ngoài giờ trên YouTube</span>${ks.map(k => `<a href="${YT[k][1]}" target="_blank" rel="noopener noreferrer">${esc(YT[k][0])}</a>`).join('')}<button type="button" data-ct="res">Xem tất cả ›</button></div>${YT_CSS}`; }
-  return `<h2 class="sec" style="margin-top:26px">Học thêm trên YouTube</h2><p class="muted" style="margin:0 0 10px">Các kênh miễn phí thầy cô chọn để em luyện nghe và nói thêm ngoài giờ. Mỗi ngày chỉ cần 10 đến 15 phút.</p>${G.map(g => `<h4 class="yt-h">${esc(g[0])}</h4><div class="yt-g">${g[1].map(item).join('')}</div>`).join('')}
+  return `<h2 class="sec" style="margin-top:26px">Học thêm trên YouTube</h2><p class="muted" style="margin:0 0 10px">Các kênh miễn phí thầy cô chọn để em luyện nghe và nói thêm ngoài giờ. Kênh có nút “Xem ngay” phát video ngay trong trang, kênh còn lại mở YouTube ở tab mới.</p>${G.map(g => `<h4 class="yt-h">${esc(g[0])}</h4><div class="yt-g">${g[1].map(item).join('')}</div>`).join('')}
   ${YT_CSS}`;
 }
 function courseRes0(c) {

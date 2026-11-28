@@ -11061,8 +11061,10 @@ function viewCourse() {
     const yv = e.target.closest('[data-yt]'); if (yv) { const ov = document.createElement('div'); ov.className = 'dl-ov dl-vw';
       ov.innerHTML = `<div class="dl-vb"><b>${esc(yv.dataset.yn)}</b><span><a class="btn soft sm" target="_blank" rel="noopener" href="${esc(yv.dataset.yl)}">Mở trên YouTube</a><button class="btn sm" data-x>Đóng</button></span></div><div class="dl-if"><iframe src="${esc(yv.dataset.yt)}" allowfullscreen allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" title="${esc(yv.dataset.yn)}"></iframe></div>`;
       document.body.appendChild(ov); document.body.style.overflow = 'hidden';
-      const cl = () => { ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', kd); }, kd = ev => { if (ev.key === 'Escape') cl(); };
-      document.addEventListener('keydown', kd); ov.onclick = ev => { if (ev.target.closest('[data-x]')) cl(); }; return; }
+      try { const rf = ov.requestFullscreen || ov.webkitRequestFullscreen; if (rf) { const pr = rf.call(ov); if (pr && pr.catch) pr.catch(() => {}); } } catch (er) {}
+      const fsx = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement && ov.isConnected) cl(); };
+      const cl = () => { document.removeEventListener('fullscreenchange', fsx); document.removeEventListener('webkitfullscreenchange', fsx); try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (er) {} ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', kd); }, kd = ev => { if (ev.key === 'Escape') cl(); };
+      document.addEventListener('keydown', kd); setTimeout(() => { document.addEventListener('fullscreenchange', fsx); document.addEventListener('webkitfullscreenchange', fsx); }, 600); ov.onclick = ev => { if (ev.target.closest('[data-x]')) cl(); }; return; }
     const rv = e.target.closest('[data-rv]'); if (rv) { const nm = (rv.closest('.rs-i').querySelector('b') || {}).textContent || 'Tài liệu', ov = document.createElement('div'); ov.className = 'dl-ov dl-vw';
       ov.innerHTML = `<div class="dl-vb"><b>${esc(nm)}</b><span><a class="btn soft sm" target="_blank" rel="noopener" href="${esc(rv.dataset.rv)}">Mở tab mới</a><button class="btn sm" data-x>Đóng</button></span></div><div class="dl-if"><iframe src="${esc(embedUrl(rv.dataset.rv))}" allowfullscreen allow="fullscreen" referrerpolicy="no-referrer" title="${esc(nm)}"></iframe></div>`;
       document.body.appendChild(ov); document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden';
@@ -13484,15 +13486,64 @@ const YT = {
   voa: ["VOA Learning English", 'https://www.youtube.com/watch?v=WR9_nsLyaEY', 'Let’s Learn English: giọng Mỹ đọc chậm, rõ, cho người mới bắt đầu.', 'https://www.youtube-nocookie.com/embed/WR9_nsLyaEY'],
   bck: ['British Council LearnEnglish Kids', 'https://www.youtube.com/@BritishCouncilLEKids/videos', 'Truyện ngắn, bài hát và hoạt hình làm quen tiếng Anh tự nhiên.'],
   alpha: ['Alphablocks', 'https://www.youtube.com/@officialalphablocks/videos', 'Đánh vần, ghép âm (phonics) cùng nhân vật hoạt hình.'],
-  sss: ['Super Simple Songs', 'https://www.youtube.com/@SuperSimpleSongs', 'Bài hát thiếu nhi chậm, lặp lại nhiều, dễ nhớ từ vựng cơ bản.']
+  sss: ['Super Simple Songs', 'https://www.youtube.com/@SuperSimpleSongs', 'Bài hát thiếu nhi chậm, lặp lại nhiều, dễ nhớ từ vựng cơ bản.'],
+  hadar: ["Accent’s Way English with Hadar", 'https://www.youtube.com/@hadar.shemesh', "Ngữ điệu, nối âm và tư duy nói tiếng Anh Mỹ tự nhiên."],
+  gonat: ["Go Natural English", 'https://www.youtube.com/@GoNaturalEnglish', "Tiếng lóng, thành ngữ và cách nghĩ trực tiếp bằng tiếng Anh."],
+  tiff: ["Speak English With Tiffani", 'https://www.youtube.com/@SpeakEnglishWithTiffani', "Cấu trúc diễn đạt giúp câu nói tự nhiên, mạch lạc."],
+  papa: ["Papa Teach Me", 'https://www.youtube.com/@PapaTeachMe', "Tiếng lóng Anh-Anh, cụm từ cửa miệng, học qua phong cách hài hước."],
+  lingoni: ["lingoni ENGLISH", 'https://www.youtube.com/@lingoniENGLISH', "Bài học chia theo trình độ A1-B2, từ vựng và hội thoại hằng ngày."],
+  inter: ["Interactive English", 'https://www.youtube.com/@InteractiveEnglish', "Từ vựng, phát âm và các bài kiểm tra ngắn củng cố phản xạ."],
+  marina: ["Linguamarina", 'https://www.youtube.com/@linguamarina', "Kinh nghiệm học thực tế, từ vựng Mỹ thông dụng, mẹo nói tự tin."],
+  ronnie: ["English with Ronnie", 'https://www.youtube.com/@EnglishLessons4U', "Giải thích ngữ pháp, thành ngữ gần gũi, dễ nhớ."],
+  emma: ["English with Emma (engVid)", 'https://www.youtube.com/@EnglishTeacherEmma', "Từ vựng, cụm động từ và cách diễn đạt lịch sự."],
+  shaw: ["Shaw English Online", 'https://www.youtube.com/@ShawEnglishOnline', "Bài học dài theo cấp độ, hợp để luyện nghe sâu."],
+  eec: ["Easy English (hội thoại hoạt hình)", 'https://www.youtube.com/@EasyEnglish551', "Hội thoại đời thường có phụ đề trực quan, dễ nắm ngữ cảnh."],
+  eestreet: ["Easy English (phỏng vấn đường phố)", 'https://www.youtube.com/@EasyEnglishVideos', "Phỏng vấn người bản xứ, làm quen tốc độ nói thật."],
+  luke: ["Luke’s English Podcast", 'https://www.youtube.com/@LukesEnglishPodcast', "Podcast giọng Anh-Anh về văn hóa, hài hước, phân tích từ vựng."],
+  allears: ["All Ears English Podcast", 'https://www.youtube.com/@AllEarsEnglishPodcast', "Nghe tiếng Anh Mỹ qua trò chuyện tự nhiên giữa hai người bản xứ."],
+  bbcpod: ["BBC Learning English Podcasts", 'https://www.youtube.com/@BBCLearningEnglish/podcasts', "Các series podcast ngắn của BBC để nghe mỗi ngày."],
+  culips: ["Culips Everyday English", 'https://www.youtube.com/@Culips', "Hội thoại tự nhiên kèm giải thích cụm từ bản xứ."],
+  aj: ["A.J. Hoge (Effortless English)", 'https://www.youtube.com/@AJHogeEffortlessEnglish', "Nghe lặp lại và trả lời ngắn (Mini-Stories) để rèn phản xạ."],
+  ef: ["On the GO with EF", 'https://www.youtube.com/@EF', "Từ vựng du lịch và văn hóa qua vlog khám phá thành phố."],
+  pronpro: ["Pronunciation Pro", 'https://www.youtube.com/@PronunciationPro', "Phát âm chuẩn Mỹ, giảm âm và trọng âm từ."],
+  sounds: ["Sounds American", 'https://www.youtube.com/@SoundsAmerican', "Vị trí lưỡi, môi, luồng hơi cho từng ký hiệu IPA."],
+  etj: ["ETJ English (Elliott)", 'https://www.youtube.com/@ETJEnglish', "Phát âm Anh-Anh hiện đại (Modern RP) và nối âm mượt."],
+  esd: ["Eat Sleep Dream English", 'https://www.youtube.com/@EatSleepDreamEnglish', "Giọng Anh-Anh, từ lóng London và nhịp điệu câu."],
+  jade: ["English Jade (engVid)", 'https://www.youtube.com/@EnglishJade', "Phát âm Anh-Anh, sửa lỗi phổ biến, từ vựng trang trọng."],
+  pwe: ["Pronunciation with Emma", 'https://www.youtube.com/@PronunciationwithEmma', "Luyện cơ miệng, phân biệt các cặp âm dễ nhầm."],
+  gram: ["Grammarly", 'https://www.youtube.com/@grammarly', "Mẹo viết câu súc tích, tránh lỗi ngữ pháp."],
+  camb: ["Cambridge English", 'https://www.youtube.com/@CambridgeEnglish', "Ngữ pháp, từ vựng theo khung CEFR (A1-C2) từ nhà ra đề."],
+  bcle: ["British Council LearnEnglish", 'https://www.youtube.com/@BritishCouncilLearnEnglish', "Kỹ năng giao tiếp, nghe hiểu, từ vựng theo chủ đề."],
+  jess: ["Learn English with Jessica", 'https://www.youtube.com/@LearnEnglishWithJessica', "Hội thoại ngắn minh họa bằng hoạt hình, chia theo tình huống."],
+  lets: ["Let’s Talk – Free English Lessons", 'https://www.youtube.com/@letstalk', "Từ vựng thay thế từ cơ bản, ngữ pháp và giao tiếp."],
+  arnel: ["Arnel’s Everyday English", 'https://www.youtube.com/@ArnelsEverydayEnglish', "Ngữ pháp nâng cao, các thì qua sơ đồ trực quan."],
+  prix: ["Teacher Prix", 'https://www.youtube.com/@TeacherPrix', "Phương pháp tự học từ vựng, cụm động từ, nghe chủ động."],
+  oxl: ["Oxford Learning", 'https://www.youtube.com/@OxfordLearning', "Đọc hiểu, ghi chú và phương pháp học hiệu quả."],
+  liz: ["IELTS Liz", 'https://www.youtube.com/@ieltsliz', "Cách xử lý từng dạng Writing Task 1, Task 2 và Speaking."],
+  fast: ["Fastrack IELTS", 'https://www.youtube.com/@FastrackIELTS', "Chiến lược ôn cấp tốc, cấu trúc ăn điểm, lỗi cần tránh."],
+  idaily: ["IELTS Daily", 'https://www.youtube.com/@IELTSDaily', "Thi thử Speaking thật có chấm điểm và nhận xét."],
+  aeh: ["Academic English Help", 'https://www.youtube.com/@AcademicEnglishHelp', "Bài kiểm tra mô phỏng cả 4 kỹ năng IELTS học thuật."],
+  chris: ["IELTS Advantage – Speaking Mock Tests", 'https://www.youtube.com/@Ieltsadvantage/videos', "Phân tích bài thi nói thực tế, cách phát triển ý band 7.0+."],
+  derek: ["Derek Callan", 'https://www.youtube.com/@DerekCallan', "Tiếng Anh công sở: viết email, họp trực tuyến, thuyết trình."],
+  tala: ["Talaera – Business English", 'https://www.youtube.com/@Talaera', "Giao tiếp đa văn hóa, đàm phán, từ vựng môi trường làm việc."],
+  tedt: ["TED Talks", 'https://www.youtube.com/@TED', "Diễn thuyết truyền cảm hứng, phụ đề nhiều ngôn ngữ, rèn nghe học thuật."],
+  nat: ["National Geographic", 'https://www.youtube.com/@NatGeo', "Phim tài liệu ngắn về thiên nhiên, khoa học, văn hóa."],
+  econ: ["The Economist", 'https://www.youtube.com/@TheEconomist', "Kinh tế, xã hội, công nghệ toàn cầu, vốn từ C1-C2."],
+  voan: ["VOA Learning English (bản tin chậm)", 'https://www.youtube.com/@voalearningenglish/playlists', "Bản tin thời sự đọc chậm cho trình độ sơ-trung cấp."],
+  cnn10: ["CNN 10", 'https://www.youtube.com/@CNN10', "Bản tin 10 phút mỗi ngày cho học sinh, ngôn ngữ súc tích."],
+  bbcn: ["BBC News", 'https://www.youtube.com/@BBCNews', "Tin tức chuẩn, làm quen tốc độ và giọng Anh nhiều vùng."],
+  fox: ["Little Fox", 'https://www.youtube.com/@LittleFoxKids', "Truyện hoạt hình theo cấp độ, rèn đọc và nghe qua ngữ cảnh."],
+  k123: ["KidsTV123", 'https://www.youtube.com/@KidsTV123', "Bảng chữ cái, số đếm, màu sắc, từ vựng nền tảng qua giai điệu nhẹ."],
+  fun: ["Fun Kids English", 'https://www.youtube.com/@FunKidsEnglish', "Bài hát và trò chơi từ vựng cơ bản cho trẻ nhỏ."],
+  story: ["Storyline Online", 'https://www.youtube.com/@StorylineOnline', "Diễn viên nổi tiếng đọc truyện thiếu nhi, phát âm biểu cảm."]
 };
 const YT_BY = {
-  ielts: [['Luyện thi IELTS', ['ia', 'e2', 'idp']], ['Từ vựng học thuật và nghe', ['ted', 'kurz', 'bbc6']], ['Phát âm, ngữ pháp, nói', ['lucy', 'rach', 'oxf', 'engvid', 'sce']]],
-  kids: [['Cho bé làm quen tiếng Anh', ['bck', 'alpha', 'sss']], ['Ba mẹ đồng hành cùng bé', ['voa', 'jen']]],
-  gs6: [['Nghe, nói và phát âm cơ bản', ['voa', 'jen', 'bob']], ['Học vui qua bài hát và bài nghe', ['bbc', 'pod', 'e101']]],
-  unlock7: [['Nghe, nói và phát âm cơ bản', ['voa', 'jen', 'bob']], ['Mở rộng nghe và từ vựng', ['bbc', 'pod', 'e101', 'tv']]],
-  gs8: [['Nghe và nói tự nhiên', ['bbc6', 'bob', 'van', 'tv']], ['Phát âm và ngữ pháp', ['rach', 'engvid', 'mmm']]],
-  gs9: [['Nghe và nói tự nhiên', ['bbc6', 'van', 'mmm', 'real']], ['Phát âm, ngữ pháp, mở rộng từ vựng', ['rach', 'lucy', 'engvid', 'ted']]]
+  ielts: [['Luyện thi IELTS', ['ia', 'e2', 'liz', 'fast', 'idaily', 'aeh', 'chris', 'idp']], ['Nghe và mở rộng kiến thức học thuật', ['ted', 'tedt', 'kurz', 'nat', 'econ', 'bbc6']], ['Phát âm, ngữ pháp, nói', ['lucy', 'rach', 'etj', 'oxf', 'engvid', 'sce', 'camb']], ['Tiếng Anh công sở', ['derek', 'tala']]],
+  kids: [['Cho bé làm quen tiếng Anh', ['bck', 'alpha', 'sss', 'fox', 'k123', 'fun']], ['Truyện kể và đồng hành cùng ba mẹ', ['story', 'voa', 'jen']]],
+  gs6: [['Nghe, nói và phát âm cơ bản', ['voa', 'jen', 'bob', 'jess', 'eec']], ['Học vui qua bài hát, truyện và bài nghe', ['bbc', 'pod', 'e101', 'fox', 'fun', 'story']]],
+  unlock7: [['Nghe, nói và phát âm cơ bản', ['voa', 'jen', 'bob', 'jess', 'eec']], ['Mở rộng nghe và từ vựng', ['bbc', 'pod', 'e101', 'tv', 'lingoni', 'inter']]],
+  gs8: [['Nghe và nói tự nhiên', ['bbc6', 'bob', 'van', 'tv', 'eestreet', 'lingoni']], ['Phát âm và ngữ pháp', ['rach', 'engvid', 'mmm', 'pronpro', 'sounds', 'ronnie', 'bcle']], ['Từ vựng và phản xạ', ['inter', 'marina', 'allears']]],
+  gs9: [['Nghe và nói tự nhiên', ['bbc6', 'van', 'mmm', 'real', 'eestreet', 'allears', 'gonat']], ['Phát âm, ngữ pháp, mở rộng từ vựng', ['rach', 'lucy', 'engvid', 'ted', 'camb', 'bcle', 'lets', 'arnel']], ['Nghe tin tức và kiến thức', ['cnn10', 'voan', 'bbcn', 'tedt']]]
 };
 const YT_CSS = `<style>.yt-h{margin:14px 0 6px;font-size:.95rem;color:#475569}.yt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.yt-i{display:block;border:1px solid #e3e8f0;border-radius:12px;padding:11px 13px;background:#fff;text-decoration:none;color:inherit;transition:.15s}.yt-i:hover{border-color:#C8102E;box-shadow:0 4px 14px rgba(200,16,46,.1)}.yt-v{width:100%;text-align:left;font:inherit;cursor:pointer}.yt-v span{font-weight:400;font-size:.84rem;color:#64748b}.yt-i b{display:flex!important;justify-content:space-between;align-items:center;gap:8px}.yt-i em{flex:none;font-style:normal;font-size:.76rem;font-weight:700;color:#fff;background:#C8102E;border-radius:99px;padding:2px 9px}.yt-i b{display:block;font-size:.95rem;color:#0f172a}.yt-i span{display:block;margin-top:3px;font-size:.84rem;color:#64748b;line-height:1.4}.yt-m{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:14px 0 4px;padding:9px 14px;border-radius:12px;background:#f6f8fb;font-size:.88rem}.yt-l{font-weight:700;color:#475569}.yt-m a{color:#0B5CA8;text-decoration:none;font-weight:600}.yt-m a:hover{text-decoration:underline}.yt-m button{border:0;background:none;color:#C8102E;font-weight:700;cursor:pointer;margin-left:auto}</style>`;
 function ytHTML(c, mini) {

@@ -6367,12 +6367,21 @@ async function viewExam() {
   $('#q').oninput = draw; main.onclick = e => { const f = e.target.closest('[data-cdf]'); if (f) { S.cdf = f.dataset.cdf; draw(); return; } cdClick(e); }; draw();
 }
 
+
+/* Gợi ý kênh YouTube theo từng chuyên đề ôn thi */
+const CD_YT = n => {
+  const G = { pho: ['rach', 'sounds', 'pronpro', 'etj', 'lucy', 'jen'], gr: ['engvid', 'ronnie', 'espr', 'lets', 'arnel', 'oxf', 'e101', 'bcle'], wf: ['engvid', 'espr', 'lets', 'oxf', 'vocab', 'bcle'], ph: ['engvid', 'tv', 'espr', 'oxf', 'lucy', 'bcle'], id: ['engvid', 'tv', 'espr', 'lucy', 'mmm', 'bob'], rd: ['ted', 'tedt', 'nat', 'voan', 'bcle', 'camb'], cm: ['bob', 'van', 'mmm', 'real', 'eestreet', 'allears'], err: ['engvid', 'ronnie', 'lets', 'arnel', 'espr', 'camb'] };
+  const T = { 1: 'pho', 4: 'ph', 21: 'wf', 26: 'wf', 31: 'wf', 32: 'id', 33: 'id', 28: 'rd', 27: 'cm', 25: 'err', 29: 'err', 30: 'err' };
+  const k = T[n] || 'gr', lab = { pho: 'Phát âm và ngữ âm', gr: 'Ngữ pháp', wf: 'Từ vựng và cấu tạo từ', ph: 'Cụm động từ', id: 'Thành ngữ và cụm từ cố định', rd: 'Đọc hiểu và mở rộng kiến thức', cm: 'Nghe nói giao tiếp', err: 'Tìm lỗi và viết lại câu' }[k];
+  const item = q => { const y = YT[q]; if (!y) return ''; return y[3] ? `<button type="button" class="yt-i yt-v" data-yt="${esc(y[3])}" data-yl="${esc(y[1])}" data-yn="${esc(y[0])}"><b>${esc(y[0])}<em>▶ Xem ngay</em></b><span>${esc(y[2])}</span></button>` : `<a class="yt-i" href="${y[1]}" target="_blank" rel="noopener noreferrer"><b>${esc(y[0])}</b><span>${esc(y[2])}</span></a>`; };
+  return `<h3 class="sec" style="margin-top:26px">Học thêm trên YouTube: ${lab}</h3><p class="muted" style="margin:0 0 10px">Kênh miễn phí phù hợp với chuyên đề này. Gõ tên chuyên đề vào ô tìm kiếm của kênh để ra đúng bài.</p><div class="yt-g">${G[k].map(item).join('')}</div>${YT_CSS}`;
+};
 async function viewCD() {
   main.innerHTML = `<div class="loading">Đang tải…</div>`;
   await loadCD(); const d = CD.find(x => x.n === S.cd); if (!d) return go('exam');
   store.set('cdlast_' + S.user.uid, d.n);
   const vs = cdVids(d), ds = cdDocs(d), key = cdKey(d), nk = 'cdn_' + S.user.uid + '_' + d.n;
-  let tab = S.cdTab || (vs.length || ds.length ? 'lec' : 'doc');
+  let tab = S.cdTab || 'lec';
   const TABS = [['lec', 'Bài giảng'], ['doc', 'Lý thuyết và bài tập'], ['prac', 'Luyện tập'], ['sheet', 'Phiếu trả lời'], ['ans', 'Đáp án'], ['note', 'Ghi chú']];
   const prev = CD.find(x => x.n === d.n - 1), next = CD.find(x => x.n === d.n + 1);
   const vqsOf = vi => (cdMeta(d).qs || []).filter(q => q.v === vi);
@@ -6478,7 +6487,7 @@ button.tool:hover{transform:translateY(-3px);border-color:#F0B5C2;box-shadow:0 2
   const body = () => {
     main.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     const el = $('#cdbody');
-    if (tab === 'lec') { el.innerHTML = (vs.length ? `<h3 class="sec">Video bài giảng</h3>${vs.map((v, k) => frame(v.t, v.u, '', k + 1)).join('')}` : '') + (ds.length ? `<h3 class="sec">Tài liệu lý thuyết</h3>${ds.map(v => frame(v.t, v.u, 'tall')).join('')}` : '') || empty('Thầy cô chưa thêm video hoặc tài liệu. Em đọc tab Lý thuyết và bài tập nhé.');
+    if (tab === 'lec') { el.innerHTML = (vs.length ? `<h3 class="sec">Video bài giảng</h3>${vs.map((v, k) => frame(v.t, v.u, '', k + 1)).join('')}` : '') + (ds.length ? `<h3 class="sec">Tài liệu lý thuyết</h3>${ds.map(v => frame(v.t, v.u, 'tall')).join('')}` : '') || '<p class="muted">Thầy cô chưa thêm video bài giảng. Em đọc tab Lý thuyết và bài tập, hoặc xem các kênh gợi ý bên dưới.</p>'; el.innerHTML += CD_YT(d.n);
       vs.forEach((v, k) => { const id = (v.u.match(YT_RE) || [])[1]; if (id && vqsOf(k + 1).some(q => q.t != null)) mountYT(k + 1, id, vqsOf(k + 1), d); }); }
     else if (tab === 'doc') el.innerHTML = `<div class="cdoc">${d.html}</div>`;
     else if (tab === 'ans') el.innerHTML = `<div class="cdoc">${d.ans || empty('Chưa có đáp án.')}</div>`;
@@ -6492,7 +6501,7 @@ button.tool:hover{transform:translateY(-3px);border-color:#F0B5C2;box-shadow:0 2
     <div id="hwbar"></div>
     <section class="card" id="cdbody"></section>
     <div class="cdnav"><button class="btn soft" ${prev ? `data-cd="${prev.n}"` : 'disabled'}>← Chuyên đề trước</button><button class="btn mint" id="dn">${cdDone(d.n) ? 'Đã hoàn thành' : 'Đánh dấu đã học (+30 XP)'}</button><button class="btn soft" ${next ? `data-cd="${next.n}"` : 'disabled'}>Chuyên đề sau →</button></div></div></div>`;
-  main.onclick = e => { const t = e.target.closest('[data-t]'); if (t) { tab = S.cdTab = t.dataset.t; body(); return; } const vq = e.target.closest('[data-vq]'); if (vq) return runVQ(+vq.dataset.vq); if (e.target.closest('#back')) return go('exam'); cdClick(e); };
+  main.onclick = e => { const yv = e.target.closest('[data-yt]'); if (yv) { ytOpen(yv); return; } const t = e.target.closest('[data-t]'); if (t) { tab = S.cdTab = t.dataset.t; body(); return; } const vq = e.target.closest('[data-vq]'); if (vq) return runVQ(+vq.dataset.vq); if (e.target.closest('#back')) return go('exam'); cdClick(e); };
   $('#dn').onclick = async () => { if (cdDone(d.n)) return; if (hw.length && !hw.every(hwDone)) return toast('Trả lời đủ câu hỏi trong video (' + hw.filter(hwDone).length + '/' + hw.length + ') để hoàn thành HW.', 'warn'); try { await api.updateMe({ ['cd.' + d.n]: Date.now() }); await award(null, 30); confetti(); toast('Hoàn thành chuyên đề ' + d.n + ', +30 XP', 'ok'); $('#dn').textContent = 'Đã hoàn thành'; } catch (e) { toast(e.message, 'bad'); } };
   hwDraw(); body();
 }

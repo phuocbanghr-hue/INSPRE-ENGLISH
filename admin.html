@@ -6011,13 +6011,14 @@ function drawStudents() {
 }
 function exportCsv() {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const rows = [['Tên', 'Lớp', 'Email', 'XP', 'Chuỗi ngày', 'Lần cuối'].map(q).join(','), ...filteredUsers().map(u => [u.name, u.className, u.email, u.xp || 0, u.streak || 0, fmtTime(u.lastActive)].map(q).join(','))];
+  const rows = [['Tên', 'Lớp', 'Email', 'XP', 'Chuỗi ngày', 'Lần cuối', 'Trình độ đầu vào'].map(q).join(','), ...filteredUsers().map(u => [u.name, u.className, u.email, u.xp || 0, u.streak || 0, fmtTime(u.lastActive), (u.placement || {}).level || ''].map(q).join(','))];
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'hoc-sinh-inspire.csv'; a.click(); URL.revokeObjectURL(a.href);
 }
 function studentModal(u) {
   if (!u) return; const L = sortedLessons(), ck = v => v ? '✔' : '–', sc = v => typeof v === 'number' ? v + '%' : ck(v === true);
   const { ov, close } = modal(`<h3>${avH(u)}${esc(u.name)}</h3>
     <p style="margin-bottom:12px">${esc(u.email)} ·  ${u.xp || 0} XP ·  ${u.streak || 0} ngày</p>
+    ${u.placement ? `<p style="margin:0 0 12px;padding:8px 12px;background:#EEF4FB;border-radius:8px"><b>Kiểm tra đầu vào:</b> trình độ <b>${esc(u.placement.level)}</b> (${u.placement.pct}%, ${esc(u.placement.date || '')}) · Ngữ pháp ${(u.placement.sk || {}).g ?? '–'}% · Từ vựng ${(u.placement.sk || {}).v ?? '–'}% · Đọc hiểu ${(u.placement.sk || {}).r ?? '–'}%</p>` : ''}
     <div class="g2b"><label class="field"><span>Tên</span><input id="s-name" value="${esc(u.name || '')}"></label><label class="field"><span>Lớp</span><input id="s-cls" value="${esc(u.className || '')}"></label><label class="field"><span>XP</span><input id="s-xp" type="number" min="0" value="${xpNow(u)}"></label><label class="field"><span>Chuỗi ngày</span><input id="s-str" type="number" min="0" value="${u.streak || 0}"></label></div><div class="row"><label style="display:flex;gap:10px;align-items:center;font-weight:800"><span class="sw"><input type="checkbox" id="s-off" ${u.disabled ? 'checked' : ''}><i></i></span> Khoá tài khoản (không vào học được)</label><button class="btn soft sm" data-mail="${esc(u.email || '')}">Gửi mail đặt lại mật khẩu</button></div>
     <div class="row" style="margin:4px 0 12px"><b>Cho học sinh xem ở trang Học tập:</b><label style="display:flex;gap:8px;align-items:center;font-weight:700"><span class="sw"><input type="checkbox" id="s-sr" ${u.show?.results ? 'checked' : ''}><i></i></span> Kết quả học</label><label style="display:flex;gap:8px;align-items:center;font-weight:700"><span class="sw"><input type="checkbox" id="s-sn" ${u.show?.reminders ? 'checked' : ''}><i></i></span> Lời nhắc</label></div>
     <div class="tbl-wrap"><table><thead><tr><th>Bài</th>${Object.values(ACTS).map(n => `<th>${n}</th>`).join('')}</tr></thead><tbody>

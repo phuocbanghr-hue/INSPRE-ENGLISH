@@ -1,6 +1,6 @@
 /* Giáo trình HSK 3: nghe bài khoá + làm sách bài tập, tự chấm điểm */
 const A = 'docs/zh/audio/', P = 'docs/zh/sbt/p-';
-let data = null, mock = null, gram = null, cur = 0, view = 'nghe', timer = null;
+let data = null, mock = null, gram = null, voc = null, cur = 0, view = 'nghe', timer = null;
 const store = () => { try { return JSON.parse(localStorage.getItem('zh_hsk3') || '{}'); } catch (e) { return {}; } };
 const save = o => { try { localStorage.setItem('zh_hsk3', JSON.stringify(o)); } catch (e) {} };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -17,30 +17,33 @@ export async function renderHSK3(box, opt = {}) {
     box.innerHTML = '<p class="muted">Đang tải giáo trình...</p>';
     try {
       const get = async u => { const r = await fetch(u); if (!r.ok) throw 0; return r.json(); };
-      const [c, g] = await Promise.all([get('docs/zh/hsk3.json?v=2'), get('docs/zh/hsk3-nguphap.json?v=1')]); data = c.lessons; mock = c.mock; gram = g;
+      const [c, g, v] = await Promise.all([get('docs/zh/hsk3.json?v=3'), get('docs/zh/hsk3-nguphap.json?v=1'), get('docs/zh/hsk3-tuvung.json?v=1')]); data = c.lessons; mock = c.mock; gram = g; voc = v;
     }
     catch (e) { box.innerHTML = '<p class="muted">Không tải được giáo trình. Em kiểm tra mạng rồi mở lại tab này.</p>'; return; }
   }
   const draw = () => {
     clearInterval(timer); if (window.speechSynthesis) speechSynthesis.cancel();
     if (view === 'thi') return exam();
+    if (view === 'on') return review();
     const S = store(), L = data[cur], id = String(L.n).padStart(2, '0'), done = data.filter(x => S[x.n] && S[x.n].best != null).length;
-    box.innerHTML = `<p class="muted">Đã làm bài tập ${done}/20 bài. Mỗi bài: nghe bài khoá, đọc theo, rồi làm sách bài tập.</p>
+    box.innerHTML = `${today()}<p class="muted">Đã làm bài tập ${done}/20 bài. Mỗi bài: nghe bài khoá, đọc theo, rồi làm sách bài tập.</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${data.map((x, i) => { const b = S[x.n] && S[x.n].best; return `<button class="btn ${i === cur ? '' : 'soft'} sm" data-les="${i}" title="${esc(x.t)}" style="min-width:52px">${x.n}${b != null ? ` <small>${b}%</small>` : ''}</button>`; }).join('')}</div>
       <p><button class="btn soft sm" data-view="thi">Thi thử HSK 3 (80 câu, 85 phút)${S.mock && S.mock.best != null ? ` · điểm cao nhất ${S.mock.best}/300` : ''}</button></p>
       <h3 style="margin:6px 0 10px">Bài ${L.n}: ${esc(L.t)}</h3>
-      <div class="dl-tabs" style="margin-bottom:12px">${[['nghe', '1. Nghe và đọc theo'], ['np', '2. Ngữ pháp'], ['lam', '3. Làm bài tập']].map(v => `<button class="btn ${v[0] === view ? '' : 'soft'} sm" data-view="${v[0]}">${v[1]}</button>`).join('')}</div>
-      <div id="h3-b">${view === 'nghe' ? listen(id) : view === 'np' ? grammar(L) : work(L, S[L.n] || {})}</div>`;
+      <div class="dl-tabs" style="margin-bottom:12px">${[['nghe', '1. Nghe'], ['tu', '2. Từ vựng'], ['np', '3. Ngữ pháp'], ['lam', '4. Bài tập'], ['gc', '5. Ghép câu']].map(v => `<button class="btn ${v[0] === view ? '' : 'soft'} sm" data-view="${v[0]}">${v[1]}${isDone(S, L.n, v[0]) ? ' ✓' : ''}</button>`).join('')}</div>
+      <div id="h3-b">${view === 'nghe' ? listen(id) : view === 'np' ? grammar(L) : view === 'tu' ? words(L) : view === 'gc' ? game(L) : work(L, S[L.n] || {})}</div>`;
     box.querySelectorAll('[data-les]').forEach(b => b.onclick = () => { cur = +b.dataset.les; draw(); });
     box.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; draw(); });
-    view === 'nghe' ? bindListen() : view === 'np' ? bindGrammar(L) : bindWork(L);
+    view === 'nghe' ? bindListen(L) : view === 'np' ? bindGrammar(L) : view === 'tu' ? bindWords(L) : view === 'gc' ? bindGame(L) : bindWork(L);
+    bindToday();
   };
   const listen = id => `<p class="muted">Cách học: lần 1 nghe không nhìn sách; lần 2 chỉnh chậm 0.75 và đọc đuổi theo; lần 3 nghe tốc độ thường. Bật "Lặp lại" để luyện một đoạn nhiều lần.</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${[0.75, 1, 1.25].map(r => `<button class="btn soft sm" data-rate="${r}">${r}×</button>`).join('')}<label style="margin-left:8px"><input type="checkbox" id="h3-loop"> Lặp lại</label></div>
     <div style="display:grid;gap:10px">${['Bài khoá 1', 'Bài khoá 2', 'Bài khoá 3', 'Bài khoá 4', 'Luyện đọc'].map((n, k) => `<div style="border:1px solid #E5E9F0;border-radius:12px;padding:10px 12px"><b>${n}</b><audio controls preload="none" src="${A}${id}-${k + 1}.mp3" style="width:100%;margin-top:6px"></audio></div>`).join('')}</div>
     <p style="margin-top:12px"><a href="${A}00.mp3" target="_blank" rel="noopener">Nghe lời giới thiệu giáo trình</a></p>`;
-  const bindListen = () => {
+  const bindListen = L => {
     const au = [...box.querySelectorAll('audio')]; let rate = 1;
+    au.forEach(a => a.onended = () => mark(L.n, 'nghe'));
     au.forEach(a => a.onplay = () => { au.forEach(o => o !== a && o.pause()); a.playbackRate = rate; a.loop = box.querySelector('#h3-loop').checked; });
     box.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { rate = +b.dataset.rate; au.forEach(a => a.playbackRate = rate); box.querySelectorAll('[data-rate]').forEach(x => x.classList.toggle('soft', x !== b)); });
     box.querySelector('#h3-loop').onchange = e => au.forEach(a => a.loop = e.target.checked);
@@ -59,7 +62,80 @@ export async function renderHSK3(box, opt = {}) {
     <div style="margin-bottom:6px">${esc(g[4])}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${g[5].map((o, k) => [o, k]).sort(() => Math.random() - 0.5).map(([o, k]) => `<button type="button" class="btn soft sm" data-g="${i}" data-k="${k}">${esc(o)}</button>`).join('')}</div><div data-gr="${i}" style="margin-top:6px" aria-live="polite"></div></div>`).join('')}`;
   const bindGrammar = L => {
     box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => speak([['n', gram[L.n][b.dataset.ex][2]]], 0.85));
-    box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const good = +b.dataset.k === gram[L.n][b.dataset.g][6], r = box.querySelector(`[data-gr="${b.dataset.g}"]`); r.textContent = good ? '✓ Đúng' : '✗ Chưa đúng, em thử lại.'; r.style.color = good ? '#13795b' : '#B3122A'; });
+    box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const good = +b.dataset.k === gram[L.n][b.dataset.g][6], r = box.querySelector(`[data-gr="${b.dataset.g}"]`); r.textContent = good ? '✓ Đúng' : '✗ Chưa đúng, em thử lại.'; r.style.color = good ? '#13795b' : '#B3122A'; if (good) { r.dataset.ok = 1; if (box.querySelectorAll('[data-gr][data-ok]').length === gram[L.n].length) mark(L.n, 'np'); } });
+  };
+  const DAY = 864e5, GAP = [0, 1, 3, 7, 14, 30];
+  const today0 = () => new Date().toDateString();
+  const mark = (n, k) => { const S = store(); S[n] = { ...S[n], done: { ...(S[n] || {}).done, [k]: 1 } }; touch(S); save(S); };
+  const touch = S => { const t = today0(); if (S.day !== t) { S.streak = S.day === new Date(Date.now() - DAY).toDateString() ? (S.streak || 0) + 1 : 1; S.day = t; } };
+  const isDone = (S, n, k) => k === 'lam' ? !!(S[n] && S[n].best != null) : !!(S[n] && S[n].done && S[n].done[k]);
+  const allWords = () => Object.values(voc).flat();
+  const due = S => allWords().filter(w => S.w && S.w[w[0]] && S.w[w[0]].due <= Date.now());
+  const answerWord = (w, good) => { const S = store(); S.w = S.w || {}; const b = good ? Math.min(((S.w[w] || {}).box || 0) + 1, 5) : 0; S.w[w] = { box: b, due: Date.now() + GAP[b] * DAY }; touch(S); save(S); };
+  const today = () => {
+    const S = store(), steps = [['nghe', 'nghe bài khoá'], ['tu', 'học từ vựng'], ['np', 'học ngữ pháp'], ['lam', 'làm bài tập'], ['gc', 'ghép câu ôn lại']];
+    let next = null;
+    for (let i = 0; i < data.length && !next; i++) for (const st of steps) if (!isDone(S, data[i].n, st[0])) { next = [i, st[0], st[1]]; break; }
+    const d = due(S).length, learned = Object.values(S.w || {}).filter(x => x.box >= 3).length, live = S.day === today0() || S.day === new Date(Date.now() - DAY).toDateString();
+    return `<div style="border:1px solid #F3C9D0;background:#FFF5F6;border-radius:14px;padding:12px 14px;margin-bottom:14px">
+      <b>Hôm nay học gì?</b> <span class="muted">Chuỗi ${live ? S.streak || 0 : 0} ngày · đã nhớ chắc ${learned}/${allWords().length} từ</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${d ? `<button class="btn sm" data-view="on">Ôn ${d} từ đến hạn</button>` : ''}${next ? `<button class="btn ${d ? 'soft' : ''} sm" data-next="${next[0]}" data-step="${next[1]}">Bài ${data[next[0]].n}: ${next[2]}</button>` : '<span>Em đã học xong 20 bài. Làm thi thử nhé!</span>'}</div></div>`;
+  };
+  const bindToday = () => { const b = box.querySelector('[data-next]'); if (b) b.onclick = () => { cur = +b.dataset.next; view = b.dataset.step; draw(); }; };
+  const shuffle = a => [...a].sort(() => Math.random() - 0.5);
+  // Tu vung: the hoc + kiem tra
+  const words = L => `<p class="muted">${voc[L.n].length} từ mới của bài. Bấm thẻ để nghe và lật nghĩa, sau đó làm kiểm tra. Đúng từ 80% là xong bước này.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${voc[L.n].map((w, i) => `<button type="button" data-card="${i}" style="border:1px solid #E5E9F0;border-radius:12px;background:#fff;color:#111;padding:10px 6px;cursor:pointer;font:inherit"><div style="font-size:1.7rem;font-weight:700">${w[0]}</div><div style="color:#0B5CA8">${esc(w[1])}</div><div data-mean class="muted" style="min-height:2.4em">?</div></button>`).join('')}</div>
+    <div id="h3-q" style="margin-top:14px"><button class="btn" id="h3-qgo">Kiểm tra từ vựng</button></div>`;
+  const bindWords = L => {
+    box.querySelectorAll('[data-card]').forEach(b => b.onclick = () => { const w = voc[L.n][b.dataset.card]; b.querySelector('[data-mean]').textContent = w[2]; speak([['n', w[0]]], 0.8); });
+    box.querySelector('#h3-qgo').onclick = () => quiz(box.querySelector('#h3-q'), voc[L.n], (ok, n) => { if (ok >= n * 0.8) { if (!isDone(store(), L.n, 'tu') && opt.onXP) opt.onXP(ok); mark(L.n, 'tu'); } });
+  };
+  const quiz = (el, list, end) => {
+    const qs = shuffle(list).slice(0, 20); let i = 0, ok = 0;
+    const next = () => {
+      if (i >= qs.length) { el.innerHTML = `<h3>Đúng ${ok}/${qs.length}</h3><p class="muted">Từ sai sẽ quay lại ngay trong phần ôn. Từ đúng được hẹn ôn thưa dần: 1, 3, 7, 14, 30 ngày.</p><button class="btn" data-again>Làm lại</button>`; el.querySelector('[data-again]').onclick = () => quiz(el, list, end); if (end) end(ok, qs.length); return; }
+      const w = qs[i], type = i % 3, pool = shuffle(allWords().filter(x => x[0] !== w[0] && x[2] !== w[2])).slice(0, 3), os = shuffle([w, ...pool]);
+      el.innerHTML = `<div class="muted">Câu ${i + 1}/${qs.length}</div><div style="font-size:${type === 0 ? '2.4rem' : '1.25rem'};font-weight:700;margin:8px 0">${type === 0 ? w[0] : type === 1 ? esc(w[2]) : 'Nghe và chọn nghĩa <button type="button" class="btn soft sm" data-hear>Nghe lại</button>'}</div><div style="display:grid;gap:8px;max-width:460px">${os.map((o, k) => `<button type="button" class="btn soft" data-o="${k}" style="justify-content:flex-start;text-align:left">${type === 1 ? o[0] : esc(o[2])}</button>`).join('')}</div><div data-fb style="margin-top:8px;min-height:44px" aria-live="polite"></div>`;
+      if (type === 2) { const h = () => speak([['n', w[0]]], 0.8); el.querySelector('[data-hear]').onclick = h; h(); }
+      el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+        const good = os[b.dataset.o][0] === w[0]; if (good) ok++; answerWord(w[0], good);
+        el.querySelectorAll('[data-o]').forEach(x => x.disabled = true);
+        el.querySelector('[data-fb]').innerHTML = `<span style="color:${good ? '#13795b' : '#B3122A'}">${good ? '✓ Đúng' : '✗ Sai'}: <b>${w[0]}</b> ${esc(w[1])}, ${esc(w[2])}</span>`;
+        i++; setTimeout(() => el.isConnected && next(), good ? 700 : 2000);
+      });
+    };
+    next();
+  };
+  const review = () => {
+    const d = due(store());
+    box.innerHTML = `<p><button class="btn soft sm" id="h3-back">← Về bài học</button></p><h3>Ôn từ đến hạn (${d.length} từ)</h3><div id="h3-q"></div>`;
+    box.querySelector('#h3-back').onclick = () => { view = 'nghe'; draw(); };
+    if (d.length) quiz(box.querySelector('#h3-q'), d); else box.querySelector('#h3-q').textContent = 'Không có từ nào đến hạn.';
+  };
+  // Ghep cau
+  const sentences = L => [...[36, 37, 38, 39, 40].map(n => L.a[n]), ...(gram[L.n] || []).map(g => g[2])].filter(Boolean);
+  const split = t => { const c = t.replace(/[。？！，、“”]/g, ''); return window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('zh', { granularity: 'word' }).segment(c)].map(x => x.segment) : [...c]; };
+  const game = () => `<p class="muted">Bấm các mảnh theo đúng thứ tự để ghép thành câu. Bấm mảnh đã chọn để bỏ ra.</p><div id="h3-g"></div>`;
+  const bindGame = L => {
+    const el = box.querySelector('#h3-g'), list = shuffle(sentences(L)); let i = 0, ok = 0;
+    const next = () => {
+      if (i >= list.length) { el.innerHTML = `<h3>Ghép đúng ngay lần đầu ${ok}/${list.length} câu</h3><button class="btn" data-again>Chơi lại</button>`; el.querySelector('[data-again]').onclick = () => draw(); if (ok >= list.length / 2) { if (!isDone(store(), L.n, 'gc') && opt.onXP) opt.onXP(ok); mark(L.n, 'gc'); } return; }
+      const toks = split(list[i]), mix = shuffle(toks.map((t, k) => ({ t, k }))); let pick = [], tried = false;
+      const show = msg => {
+        el.innerHTML = `<div class="muted">Câu ${i + 1}/${list.length}</div><div style="min-height:52px;border-bottom:2px solid #E5E9F0;display:flex;flex-wrap:wrap;gap:6px;padding:8px 0">${pick.map((p, x) => `<button type="button" class="btn sm" data-un="${x}" style="font-size:1.2rem">${p.t}</button>`).join('')}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">${mix.filter(m => !pick.includes(m)).map(m => `<button type="button" class="btn soft sm" data-put="${m.k}" style="font-size:1.2rem">${m.t}</button>`).join('')}</div><div aria-live="polite">${msg || ''}</div><p><button type="button" class="btn soft sm" data-skip>Xem đáp án</button></p>`;
+        el.querySelectorAll('[data-un]').forEach(b => b.onclick = () => { pick.splice(+b.dataset.un, 1); show(); });
+        el.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => { tried = true; done(); });
+        el.querySelectorAll('[data-put]').forEach(b => b.onclick = () => {
+          pick.push(mix.find(m => m.k === +b.dataset.put));
+          if (pick.length < toks.length) return show();
+          if (pick.map(p => p.t).join('') === toks.join('')) { if (!tried) ok++; done(); } else { tried = true; show('<span style="color:#B3122A">Chưa đúng. Bấm vào mảnh đặt sai để sửa.</span>'); }
+        });
+      };
+      const done = () => { el.innerHTML = `<div style="font-size:1.5rem;font-weight:700;margin:10px 0">${esc(list[i])}</div><button type="button" class="btn" data-next2>Câu tiếp</button>`; speak([['n', list[i]]], 0.85); el.querySelector('[data-next2]').onclick = () => { i++; next(); }; };
+      show();
+    };
+    next();
   };
   const field = (n, opts, v, l) => opts
     ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="min-width:30px">${n}.</b>${[...opts].map(c => `<label style="border:1px solid #E5E9F0;border-radius:8px;padding:5px 10px;cursor:pointer"><input type="radio" name="q${n}" value="${c}" ${v === c ? 'checked' : ''}> ${lab(c)}</label>`).join('')}${say(l, n)}<span data-r="${n}"></span></div>`

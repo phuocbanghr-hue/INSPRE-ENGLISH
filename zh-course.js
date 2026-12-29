@@ -17,7 +17,7 @@ export async function renderHSK3(box, opt = {}) {
     box.innerHTML = '<p class="muted">Đang tải giáo trình...</p>';
     try {
       const get = async u => { const r = await fetch(u); if (!r.ok) throw 0; return r.json(); };
-      const [c, g, v, h] = await Promise.all([get('docs/zh/hsk3.json?v=3'), get('docs/zh/hsk3-nguphap.json?v=1'), get('docs/zh/hsk3-tuvung.json?v=1'), get('docs/zh/hsk3-hinh.json?v=1')]); data = c.lessons; mock = c.mock; gram = g; voc = v; pic = h;
+      const [c, g, v, h] = await Promise.all([get('docs/zh/hsk3.json?v=3'), get('docs/zh/hsk3-nguphap.json?v=1'), get('docs/zh/hsk3-tuvung.json?v=1'), get('docs/zh/hsk3-anh.json?v=1')]); data = c.lessons; mock = c.mock; gram = g; voc = v; pic = h;
     }
     catch (e) { box.innerHTML = '<p class="muted">Không tải được giáo trình. Em kiểm tra mạng rồi mở lại tab này.</p>'; return; }
   }
@@ -86,10 +86,12 @@ export async function renderHSK3(box, opt = {}) {
   // Tu vung: the hoc + kiem tra
   const TINT = ['#FFE3E8', '#E3F1FF', '#E6F8E4', '#FFF1D6', '#F0E6FF', '#DFF7F5'];
   const INK = 'color:#1b1b22;font:inherit;cursor:pointer;border:0;border-radius:16px';
-  const emo = (w, size) => `<span aria-hidden="true" style="font-size:${size};line-height:1.25;white-space:nowrap">${pic[w] || '🀄'}</span>`;
-  const words = L => `<p class="muted">${voc[L.n].length} từ mới. Nhìn hình đoán nghĩa trước, rồi bấm thẻ để nghe và lật chữ. Sau đó chơi trò cho nhớ.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">${voc[L.n].map((w, i) => `<button type="button" data-card="${i}" style="${INK};background:${TINT[i % 6]};min-height:150px;padding:10px 6px"><span data-front>${emo(w[0], '3.2rem')}<br><small>Bấm để lật</small></span><span data-back hidden><span style="display:block;font-size:2rem;font-weight:700">${w[0]}</span><span style="display:block;color:#0B5CA8">${esc(w[1])}</span><span style="display:block">${esc(w[2])}</span>${emo(w[0], '1.3rem')}</span></button>`).join('')}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" id="h3-pair">🧩 Lật cặp hình – chữ</button><button type="button" class="btn" id="h3-race">⚡ Nhìn hình đoán từ 60 giây</button><button type="button" class="btn soft" id="h3-qgo">Kiểm tra từ vựng</button></div>
+  // docs/zh/hsk3-anh.json: {"熊猫": "xiongmao.jpg"}, ảnh đặt trong docs/zh/img/
+  const img = (w, h) => pic[w] ? `<img src="docs/zh/img/${encodeURIComponent(pic[w])}" alt="" style="width:100%;max-width:${h * 1.4}px;height:${h}px;object-fit:cover;border-radius:12px">` : '';
+  const clue = (w, h, size) => img(w[0], h) || `<span style="display:inline-block;font-size:${size};font-weight:700;line-height:1.3">${esc(w[2])}</span>`;
+  const words = L => `<p class="muted">${voc[L.n].length} từ mới. Đoán chữ Hán trước, rồi bấm thẻ để nghe và lật. Sau đó chơi trò cho nhớ.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">${voc[L.n].map((w, i) => `<button type="button" data-card="${i}" style="${INK};background:${TINT[i % 6]};min-height:150px;padding:10px 6px"><span data-front>${clue(w, 100, '1.15rem')}<br><small>Bấm để lật</small></span><span data-back hidden><span style="display:block;font-size:2rem;font-weight:700">${w[0]}</span><span style="display:block;color:#0B5CA8">${esc(w[1])}</span><span style="display:block">${esc(w[2])}</span></span></button>`).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" id="h3-pair">Lật cặp chữ – nghĩa</button><button type="button" class="btn" id="h3-race">Đoán từ nhanh 60 giây</button><button type="button" class="btn soft" id="h3-qgo">Kiểm tra từ vựng</button></div>
     <div id="h3-q" style="margin-top:14px" aria-live="polite"></div>`;
   const bindWords = L => {
     box.querySelectorAll('[data-card]').forEach(b => b.onclick = () => { const w = voc[L.n][b.dataset.card], f = b.querySelector('[data-front]'), k = b.querySelector('[data-back]'); f.hidden = !f.hidden; k.hidden = !k.hidden; if (!k.hidden) speak([['n', w[0]]], 0.8); });
@@ -101,8 +103,8 @@ export async function renderHSK3(box, opt = {}) {
   const pairs = (el, list) => {
     const set = shuffle(list).slice(0, 6), cards = shuffle(set.flatMap(w => [{ w, pic: true }, { w, pic: false }]));
     let open = [], found = 0, moves = 0, busy = false;
-    el.innerHTML = `<b data-st>Tìm 6 cặp hình và chữ</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;max-width:460px">${cards.map((c, i) => `<button type="button" data-c="${i}" aria-label="Thẻ úp" style="${INK};background:#B10B32;color:#fff;height:96px;font-size:2rem">?</button>`).join('')}</div>`;
-    const face = (b, c, up) => { b.innerHTML = up ? (c.pic ? emo(c.w[0], '2.2rem') : `<b style="font-size:${c.w[0].length > 2 ? '1.4rem' : '2rem'}">${c.w[0]}</b>`) : '?'; b.style.background = up ? '#FFF1D6' : '#B10B32'; b.style.color = up ? '#1b1b22' : '#fff'; b.setAttribute('aria-label', up ? (c.pic ? c.w[2] : c.w[0]) : 'Thẻ úp'); };
+    el.innerHTML = `<b data-st>Tìm 6 cặp chữ và nghĩa</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;max-width:460px">${cards.map((c, i) => `<button type="button" data-c="${i}" aria-label="Thẻ úp" style="${INK};background:#B10B32;color:#fff;height:96px;font-size:2rem">?</button>`).join('')}</div>`;
+    const face = (b, c, up) => { b.innerHTML = up ? (c.pic ? clue(c.w, 76, '1rem') : `<b style="font-size:${c.w[0].length > 2 ? '1.4rem' : '2rem'}">${c.w[0]}</b>`) : '?'; b.style.background = up ? '#FFF1D6' : '#B10B32'; b.style.color = up ? '#1b1b22' : '#fff'; b.setAttribute('aria-label', up ? (c.pic ? c.w[2] : c.w[0]) : 'Thẻ úp'); };
     el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
       const c = cards[b.dataset.c];
       if (busy || c.done || open.some(o => o.b === b)) return;
@@ -110,18 +112,18 @@ export async function renderHSK3(box, opt = {}) {
       moves++; const [x, y] = open;
       if (x.c.w === y.c.w) {
         x.c.done = y.c.done = true; x.b.style.background = y.b.style.background = '#CDEFD9'; speak([['n', c.w[0]]], 0.85); open = []; found++;
-        el.querySelector('[data-st]').textContent = found === set.length ? `🎉 Giỏi quá! Đủ 6 cặp sau ${moves} lượt. Bấm “Lật cặp” để chơi tiếp.` : `${c.w[0]} (${c.w[1]}): ${c.w[2]} · còn ${set.length - found} cặp`;
+        el.querySelector('[data-st]').textContent = found === set.length ? `Giỏi quá! Đủ 6 cặp sau ${moves} lượt. Bấm “Lật cặp” để chơi tiếp.` : `${c.w[0]} (${c.w[1]}): ${c.w[2]} · còn ${set.length - found} cặp`;
       } else { busy = true; setTimeout(() => { face(x.b, x.c, false); face(y.b, y.c, false); open = []; busy = false; }, 900); }
     });
   };
   const race = (el, list, n) => {
     let score = 0, combo = 0, end = Date.now() + 60000, q = null, last = null;
     el.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;font-weight:700;max-width:460px"><span data-time></span><span data-score></span></div><div data-q></div>';
-    const head = () => { el.querySelector('[data-score]').textContent = `${score} điểm${combo > 1 ? ` · 🔥 ${combo} liên tiếp` : ''}`; };
+    const head = () => { el.querySelector('[data-score]').textContent = `${score} điểm${combo > 1 ? ` · ${combo} câu đúng liên tiếp` : ''}`; };
     const ask = () => {
       let w; do { w = shuffle(list)[0]; } while (w === last && list.length > 1); last = q = w;
-      const os = shuffle([w, ...shuffle(allWords().filter(x => x[0] !== w[0] && pic[x[0]] !== pic[w[0]])).slice(0, 3)]);
-      el.querySelector('[data-q]').innerHTML = `<div style="text-align:center;max-width:460px;margin:12px 0">${emo(w[0], '5rem')}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:460px">${os.map((o, k) => `<button type="button" data-o="${k}" style="${INK};background:${TINT[k]};padding:14px;font-size:1.7rem;font-weight:700">${o[0]}</button>`).join('')}</div>`;
+      const os = shuffle([w, ...shuffle(allWords().filter(x => x[0] !== w[0] && x[2] !== w[2])).slice(0, 3)]);
+      el.querySelector('[data-q]').innerHTML = `<div style="text-align:center;max-width:460px;margin:12px 0">${clue(w, 180, '1.8rem')}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:460px">${os.map((o, k) => `<button type="button" data-o="${k}" style="${INK};background:${TINT[k]};padding:14px;font-size:1.7rem;font-weight:700">${o[0]}</button>`).join('')}</div>`;
       el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
         const o = os[b.dataset.o], good = o === q; answerWord(q[0], good);
         if (good) { combo++; score += combo > 4 ? 3 : combo > 2 ? 2 : 1; head(); speak([['n', q[0]]], 1); ask(); }
@@ -131,10 +133,10 @@ export async function renderHSK3(box, opt = {}) {
     const tick = () => {
       if (!el.isConnected) return clearInterval(timer);
       const left = Math.ceil((end - Date.now()) / 1000);
-      if (left > 0) return void (el.querySelector('[data-time]').textContent = `⏱ ${left} giây`);
+      if (left > 0) return void (el.querySelector('[data-time]').textContent = `Còn ${left} giây`);
       clearInterval(timer);
       const S = store(), best = Math.max(score, (S.race || {})[n] || 0), record = score > ((S.race || {})[n] || 0); S.race = { ...S.race, [n]: best }; save(S);
-      el.innerHTML = `<h3>${record ? '🏆 Kỷ lục mới!' : '⏰ Hết giờ!'} ${score} điểm</h3><p class="muted">Cao nhất bài này: ${best} điểm. Từ đoán sai đã vào danh sách ôn.</p>`;
+      el.innerHTML = `<h3>${record ? 'Kỷ lục mới!' : 'Hết giờ!'} ${score} điểm</h3><p class="muted">Cao nhất bài này: ${best} điểm. Từ đoán sai đã vào danh sách ôn.</p>`;
     };
     clearInterval(timer); timer = setInterval(tick, 250); head(); ask(); tick();
   };
@@ -143,12 +145,12 @@ export async function renderHSK3(box, opt = {}) {
     const next = () => {
       if (i >= qs.length) { el.innerHTML = `<h3>Đúng ${ok}/${qs.length}</h3><p class="muted">Từ sai sẽ quay lại ngay trong phần ôn. Từ đúng được hẹn ôn thưa dần: 1, 3, 7, 14, 30 ngày.</p><button class="btn" data-again>Làm lại</button>`; el.querySelector('[data-again]').onclick = () => quiz(el, list, end); if (end) end(ok, qs.length); return; }
       const w = qs[i], type = i % 3, pool = shuffle(allWords().filter(x => x[0] !== w[0] && x[2] !== w[2])).slice(0, 3), os = shuffle([w, ...pool]);
-      el.innerHTML = `<div class="muted">Câu ${i + 1}/${qs.length}</div><div style="font-size:${type === 0 ? '2.4rem' : '1.25rem'};font-weight:700;margin:8px 0">${type === 0 ? w[0] : type === 1 ? emo(w[0], '3rem') + '<br>' + esc(w[2]) : 'Nghe và chọn nghĩa <button type="button" class="btn soft sm" data-hear>Nghe lại</button>'}</div><div style="display:grid;gap:8px;max-width:460px">${os.map((o, k) => `<button type="button" class="btn soft" data-o="${k}" style="justify-content:flex-start;text-align:left">${type === 1 ? o[0] : esc(o[2])}</button>`).join('')}</div><div data-fb style="margin-top:8px;min-height:44px" aria-live="polite"></div>`;
+      el.innerHTML = `<div class="muted">Câu ${i + 1}/${qs.length}</div><div style="font-size:${type === 0 ? '2.4rem' : '1.25rem'};font-weight:700;margin:8px 0">${type === 0 ? w[0] : type === 1 ? (img(w[0], 160) ? img(w[0], 160) + '<br>' : '') + esc(w[2]) : 'Nghe và chọn nghĩa <button type="button" class="btn soft sm" data-hear>Nghe lại</button>'}</div><div style="display:grid;gap:8px;max-width:460px">${os.map((o, k) => `<button type="button" class="btn soft" data-o="${k}" style="justify-content:flex-start;text-align:left">${type === 1 ? o[0] : esc(o[2])}</button>`).join('')}</div><div data-fb style="margin-top:8px;min-height:44px" aria-live="polite"></div>`;
       if (type === 2) { const h = () => speak([['n', w[0]]], 0.8); el.querySelector('[data-hear]').onclick = h; h(); }
       el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
         const good = os[b.dataset.o][0] === w[0]; if (good) ok++; answerWord(w[0], good);
         el.querySelectorAll('[data-o]').forEach(x => x.disabled = true);
-        el.querySelector('[data-fb]').innerHTML = `<span style="color:${good ? '#13795b' : '#B3122A'}">${emo(w[0], '1.5rem')} ${good ? '✓ Đúng' : '✗ Sai'}: <b>${w[0]}</b> ${esc(w[1])}, ${esc(w[2])}</span>`;
+        el.querySelector('[data-fb]').innerHTML = `<span style="color:${good ? '#13795b' : '#B3122A'}">${good ? '✓ Đúng' : '✗ Sai'}: <b>${w[0]}</b> ${esc(w[1])}, ${esc(w[2])}</span>`;
         i++; setTimeout(() => el.isConnected && next(), good ? 700 : 2000);
       });
     };
